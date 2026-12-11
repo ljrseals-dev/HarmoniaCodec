@@ -65,7 +65,7 @@ Public classes: \`PhaseAnalyzer\`, \`PhaseMetrics\`, \`PhaseState\`, \`PhaseCohe
 |---|---|---|
 | \`wrapped_phase_error_mean\` | radians | Mean absolute wrapped difference, active bins only |
 | \`wrapped_phase_error_rms\` | radians | RMS wrapped difference, active bins only |
-| \`phase_continuity_error\` | radians | Mean wrapped residual after expected bin-frequency hop advance |
+| \`phase_continuity_error\` | radians | Mean change in wrapped residual after expected bin-frequency hop advance (suppresses steady off-bin detuning) |
 | \`boundary_phase_error\` | radians | Per-frame boundary jump in streaming records; null when no previous frame |
 | \`group_delay_deviation\` | samples | Mean absolute difference of unwrapped phase derivatives; low-energy bins excluded |
 | \`inter_channel_phase_diff\` | radians | Mean absolute left/right cross-spectrum phase |
