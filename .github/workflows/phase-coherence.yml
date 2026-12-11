@@ -1,0 +1,26 @@
+name: Phase coherence
+
+on:
+  push:
+    branches: [feat/phase-coherence-engine]
+  pull_request:
+    branches: [main]
+
+jobs:
+  numpy-phase-and-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install existing NumPy codec dependencies
+        run: python -m pip install --upgrade numpy scipy soundfile
+      - name: Compile phase module and tests
+        run: python -m py_compile harmonia_phase.py test_phase_coherence.py
+      - name: Phase-coherence tests
+        run: python -m unittest -v test_phase_coherence.py
+      - name: Existing NumPy codec regression
+        run: python harmonia.py selftest --expanded
+      - name: Existing deterministic signal generator regression
+        run: python harmonia_signalgen.py
