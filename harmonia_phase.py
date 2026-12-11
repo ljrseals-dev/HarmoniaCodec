@@ -259,6 +259,7 @@ class StreamingPhaseProcessor:
         self._channels: Optional[int] = None
         self._next_start = 0
         self._last_metrics: list[dict] = []
+        self._flushed = False
 
     def reset(self) -> None:
         self.state.reset()
@@ -266,8 +267,11 @@ class StreamingPhaseProcessor:
         self._channels = None
         self._next_start = 0
         self._last_metrics.clear()
+        self._flushed = False
 
     def process(self, chunk: np.ndarray) -> list[dict]:
+        if self._flushed:
+            raise RuntimeError("stream was flushed; call reset() before processing another stream")
         x, _ = _audio2d(chunk)
         if self._channels is None:
             self._channels = x.shape[1]
@@ -319,6 +323,7 @@ class StreamingPhaseProcessor:
         self.state.total_samples = original_samples
         self._next_start = original_next_start
         self._tail = np.empty((0, self._channels or 1), dtype=np.float64)
+        self._flushed = True
         return out
 
     def metrics(self) -> dict:
