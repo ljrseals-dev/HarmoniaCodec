@@ -639,3 +639,22 @@ MIT. See LICENSE (Lewis James Seals Jr - ljrseals-dev).
 ---
 
 **Security Policy Threat model — what this codec does not defend against•Adversarial audio crafted to produce malformed bitstreams or extreme resource use.•Weight poisoning or supply-chain attacks on optional neural checkpoints.•Side-channel leakage from timing or cache behaviour of the pure-NumPy path.•Voice cloning or biometric extraction from decoded samples (see also docs/responsible-use.md).The codec is a compression library. It is not a secure enclave, a watermarking system, or a consent-enforcement layer.Reporting a vulnerabilityPlease open a private security advisory on the repository or email the maintainers listed in pyproject.toml. Do not open a public issue for vulnerabilities that could be exploited before a fix is available.We aim to acknowledge reports within 72 hours and to ship a fix or mitigation within 30 days for confirmed high-severity issues.
+
+
+## Phase-coherence analysis (additive)
+
+The optional `harmonia_phase.py` module adds complex-STFT phase analysis, stereo diagnostics, bounded streaming phase state, transient labels, and an opt-in experimental Griffin–Lim helper. It does **not** modify the existing NumPy or neural codec path, quantizers, latent dimensions, defaults, or serialization. The current NumPy codec remains magnitude-only; this module measures phase behavior without claiming that the codec preserves phase.
+
+```python
+from harmonia_phase import PhaseCoherenceEngine
+
+engine = PhaseCoherenceEngine(sample_rate=48000, n_fft=1024, hop=256)
+metrics = engine.analyze(reference_audio, decoded_audio)
+print(metrics.to_json())
+```
+
+For streaming analysis, call `engine.streaming.process(chunk)` for each adjacent chunk, then `engine.flush()`. A detected phase jump is reported; state is not silently reset. Channel-count changes require an explicit reset. Griffin–Lim reconstruction requires `PhaseCoherenceEngine(enable_reconstruction=True)` and remains experimental.
+
+The separate optional `WhisperCppBackend` requires an explicitly configured local executable and model path. It does not download weights or use cloud transcription. Whisper timestamps are linguistic alignment metadata, never waveform phase references.
+
+See [docs/phase-coherence.md](docs/phase-coherence.md) for the API, metric definitions, streaming policy, baseline inventory, limitations, and exact verification commands. Tests added for this milestone are **written, not run** in the current GitHub-only execution environment.
