@@ -72,6 +72,7 @@ class PhaseState:
     previous_frame_start: Optional[int] = None
     total_samples: int = 0
     frames_seen: int = 0
+    discontinuity_count: int = 0
     discontinuity_flags: list[dict] = field(default_factory=list)
 
     def reset(self) -> None:
@@ -81,6 +82,7 @@ class PhaseState:
         self.previous_frame_start = None
         self.total_samples = 0
         self.frames_seen = 0
+        self.discontinuity_count = 0
         self.discontinuity_flags.clear()
 
 
@@ -301,10 +303,13 @@ class StreamingPhaseProcessor:
                     err = wrap_phase(residual - self.state.previous_phase_residual)
                     boundary = float(np.mean(np.abs(err[active])))
                     if boundary > self.discontinuity_threshold:
+                        self.state.discontinuity_count += 1
                         self.state.discontinuity_flags.append({
                             "frame": self.state.frames_seen, "error_rad": boundary,
                             "sample": base + pos,
                         })
+                        if len(self.state.discontinuity_flags) > 256:
+                            del self.state.discontinuity_flags[0]
                 self.state.previous_phase_residual = residual
             record = {"frame": self.state.frames_seen, "sample": base + pos,
                       "boundary_phase_error_rad": boundary}
@@ -339,6 +344,7 @@ class StreamingPhaseProcessor:
                   if v["boundary_phase_error_rad"] is not None]
         return {"frames": self.state.frames_seen, "samples": self.state.total_samples,
                 "last_chunk_boundary_phase_error_rad": float(np.mean(errors)) if errors else None,
+                "discontinuity_count": self.state.discontinuity_count,
                 "discontinuities": list(self.state.discontinuity_flags),
                 "buffered_samples": int(len(self._tail))}
 
