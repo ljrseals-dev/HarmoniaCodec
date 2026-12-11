@@ -100,19 +100,18 @@ class PhaseAnalyzer:
         if len(x) < self.n_fft and not pad_final:
             return np.empty((0, self.n_fft // 2 + 1, x.shape[1]), dtype=np.complex128)
         frames = []
-        for start in range(0, max(1, len(x) - self.n_fft + 1), self.hop):
+        if len(x) < self.n_fft:
+            starts = [0] if pad_final else []
+        else:
+            starts = list(range(0, len(x) - self.n_fft + 1, self.hop))
+            remainder_start = starts[-1] + self.hop if starts else 0
+            if pad_final and remainder_start < len(x) and remainder_start + self.n_fft > len(x):
+                starts.append(remainder_start)
+        for start in starts:
             frame = x[start:start + self.n_fft]
             if len(frame) < self.n_fft:
-                if not pad_final:
-                    break
                 frame = np.pad(frame, ((0, self.n_fft - len(frame)), (0, 0)))
             frames.append(np.fft.rfft(frame * self.window[:, None], axis=0))
-        if pad_final and (not frames or (len(x) - self.n_fft) % self.hop != 0):
-            start = 0 if not frames else (len(frames) * self.hop)
-            if start < len(x):
-                frame = x[start:start + self.n_fft]
-                frame = np.pad(frame, ((0, max(0, self.n_fft - len(frame))), (0, 0)))
-                frames.append(np.fft.rfft(frame[:self.n_fft] * self.window[:, None], axis=0))
         return np.stack(frames, axis=0) if frames else np.empty(
             (0, self.n_fft // 2 + 1, x.shape[1]), dtype=np.complex128)
 
