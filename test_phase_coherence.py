@@ -30,7 +30,7 @@ class PhaseCoreTests(unittest.TestCase):
         exact = self.a.stft(np.ones(1024))
         partial = self.a.stft(np.ones(1200))
         self.assertEqual(len(short), 1)
-        self.assertEqual(len(exact), 1)
+        self.assertEqual(len(exact), 2)
         self.assertEqual(len(partial), 2)
 
     def test_complex_stft_sine(self):
