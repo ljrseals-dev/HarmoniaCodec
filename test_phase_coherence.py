@@ -25,6 +25,14 @@ class PhaseCoreTests(unittest.TestCase):
         self.assertAlmostEqual(float(got[1]), np.pi - 0.01, places=7)
         self.assertEqual(float(got[2]), 0.0)
 
+    def test_partial_final_frame_is_padded_once(self):
+        short = self.a.stft(np.ones(100))
+        exact = self.a.stft(np.ones(1024))
+        partial = self.a.stft(np.ones(1200))
+        self.assertEqual(len(short), 1)
+        self.assertEqual(len(exact), 1)
+        self.assertEqual(len(partial), 2)
+
     def test_complex_stft_sine(self):
         z = self.a.stft(self.tone())
         self.assertTrue(np.iscomplexobj(z))
@@ -36,6 +44,7 @@ class PhaseCoreTests(unittest.TestCase):
         m = self.a.analyze(x, x)
         self.assertLess(m.wrapped_phase_error_rms, 1e-12)
         self.assertLess(m.magnitude_reconstruction_error, 1e-12)
+        self.assertEqual(m.transient_alignment_error, 0.0)
 
     def test_multiple_tones_finite_metrics(self):
         t = np.arange(12000) / self.sr
