@@ -161,11 +161,9 @@ class PhaseAnalyzer:
                 m.group_delay_deviation = float(np.mean(np.abs(gd_out[gd_mask] - gd_ref[gd_mask])))
         if ref.shape[2] >= 2:
             cross = out[:, :, 0] * np.conj(out[:, :, 1])
-            cross_ref = ref[:, :, 0] * np.conj(ref[:, :, 1])
             stereo_mask = mask[:, :, 0] & mask[:, :, 1]
             if np.any(stereo_mask):
-                m.inter_channel_phase_diff = float(np.mean(np.abs(
-                    wrap_phase(np.angle(cross[stereo_mask]) - np.angle(cross_ref[stereo_mask])))))
+                m.inter_channel_phase_diff = float(np.mean(np.abs(np.angle(cross[stereo_mask]))))
                 pxy = np.mean(cross[stereo_mask])
                 pxx = np.mean(np.abs(out[:, :, 0][stereo_mask]) ** 2)
                 pyy = np.mean(np.abs(out[:, :, 1][stereo_mask]) ** 2)
