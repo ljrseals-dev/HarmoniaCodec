@@ -142,6 +142,12 @@ class PhaseAnalyzer:
         denom = float(np.linalg.norm(mag_ref))
         m.magnitude_reconstruction_error = float(
             np.linalg.norm(mag_out - mag_ref) / max(denom, 1e-15))
+        # Frame-envelope peak alignment; reported in samples, not as phase evidence.
+        ref_env = np.sqrt(np.mean(mag_ref ** 2, axis=(1, 2)))
+        out_env = np.sqrt(np.mean(mag_out ** 2, axis=(1, 2)))
+        if ref_env.size and out_env.size:
+            m.transient_alignment_error = float(
+                abs(int(np.argmax(out_env)) - int(np.argmax(ref_env))) * self.hop)
         if ref.shape[0] > 1:
             advance = 2.0 * np.pi * np.arange(ref.shape[1]) * self.hop / self.n_fft
             residual = wrap_phase(np.diff(np.angle(out), axis=0) - advance[None, :, None])
