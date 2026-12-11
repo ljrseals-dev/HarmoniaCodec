@@ -228,12 +228,16 @@ class TransientPhaseAnalyzer:
         if len(mag) > 1:
             flux[1:] = np.maximum(norm[1:] - norm[:-1], 0.0).sum(axis=1)
         labels = []
-        for e, f in zip(energy_db, flux):
+        raw_flux = np.zeros(len(mag))
+        if len(mag) > 1:
+            raw_flux[1:] = np.maximum(mag[1:] - mag[:-1], 0.0).sum(axis=1) / np.maximum(
+                mag[:-1].sum(axis=1), 1e-15)
+        for i, (e, f) in enumerate(zip(energy_db, flux)):
             if e < self.silence_db:
                 labels.append("silence")
-            elif f >= self.flux_threshold:
+            elif max(float(f), float(raw_flux[i])) >= self.flux_threshold:
                 labels.append("transient")
-            elif np.count_nonzero(norm[len(labels)] > 0.02) > len(norm[len(labels)]) * 0.5:
+            elif np.count_nonzero(norm[i] > 0.02) > len(norm[i]) * 0.5:
                 labels.append("mixed")
             else:
                 labels.append("sustained")
@@ -301,11 +305,15 @@ class StreamingPhaseProcessor:
         return results
 
     def flush(self) -> list[dict]:
+        original_samples, original_next_start = self.state.total_samples, self._next_start
         if self._tail.size and np.any(self._tail):
             pad = np.zeros((max(0, self.analyzer.n_fft - len(self._tail)), self._tail.shape[1]))
             out = self.process(pad)
         else:
             out = []
+        # Padding completes the final analysis frame; it is not source audio.
+        self.state.total_samples = original_samples
+        self._next_start = original_next_start
         self._tail = np.empty((0, self._channels or 1), dtype=np.float64)
         return out
 
