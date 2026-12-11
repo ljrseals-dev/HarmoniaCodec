@@ -146,6 +146,10 @@ class PhaseCoreTests(unittest.TestCase):
     def test_flush_empty_is_safe(self):
         p = StreamingPhaseProcessor(self.a)
         self.assertEqual(p.flush(), [])
+        with self.assertRaises(RuntimeError):
+            p.process(self.tone())
+        p.reset()
+        self.assertGreater(len(p.process(self.tone())), 0)
 
     def test_engine_reconstruction_is_opt_in(self):
         engine = PhaseCoherenceEngine()
