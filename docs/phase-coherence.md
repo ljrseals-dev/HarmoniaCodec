@@ -82,7 +82,7 @@ Low-energy phase bins are excluded using a configurable dB threshold relative to
 - Discontinuity: the phase jump is recorded in \`PhaseState.discontinuity_flags\`; history advances so later measurements remain defined.
 - Format change: a channel-count change raises \`ValueError\`; call \`reset()\` before starting a new stream.
 - Explicit reset: clears phase history, buffered samples, counters, and discontinuity records.
-- Flush: pads and analyzes the final partial frame, then clears the sample tail. Padding is not counted as source samples.
+- Flush: pads and analyzes the final partial frame, then clears the sample tail. Padding is not counted as source samples. Flush is terminal; call `reset()` before feeding another stream.
 - Memory: bounded by less than one FFT frame of audio plus one prior spectral frame and diagnostic flags. Diagnostic flags grow with the number of detected discontinuities.
 
 This is an analysis stream, not a sample-producing codec stream. It does not claim chunked waveform reconstruction equivalence. The existing neural streaming tests remain separate.
