@@ -306,7 +306,7 @@ class StreamingPhaseProcessor:
 
     def flush(self) -> list[dict]:
         original_samples, original_next_start = self.state.total_samples, self._next_start
-        if self._tail.size and np.any(self._tail):
+        if self._tail.size and len(self._tail) > 0:
             pad = np.zeros((max(0, self.analyzer.n_fft - len(self._tail)), self._tail.shape[1]))
             out = self.process(pad)
         else:
