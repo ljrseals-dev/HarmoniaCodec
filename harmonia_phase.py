@@ -68,6 +68,7 @@ class PhaseMetrics:
 class PhaseState:
     previous_phase: Optional[np.ndarray] = None
     previous_spectrum: Optional[np.ndarray] = None
+    previous_phase_residual: Optional[np.ndarray] = None
     previous_frame_start: Optional[int] = None
     total_samples: int = 0
     frames_seen: int = 0
@@ -76,6 +77,7 @@ class PhaseState:
     def reset(self) -> None:
         self.previous_phase = None
         self.previous_spectrum = None
+        self.previous_phase_residual = None
         self.previous_frame_start = None
         self.total_samples = 0
         self.frames_seen = 0
@@ -151,9 +153,11 @@ class PhaseAnalyzer:
         if ref.shape[0] > 1:
             advance = 2.0 * np.pi * np.arange(ref.shape[1]) * self.hop / self.n_fft
             residual = wrap_phase(np.diff(np.angle(out), axis=0) - advance[None, :, None])
-            valid = (mag_out[1:] > max(float(np.max(mag_out)) * 1e-4, 1e-12))
-            if np.any(valid):
-                m.phase_continuity_error = float(np.mean(np.abs(residual[valid])))
+            if residual.shape[0] > 1:
+                residual_change = wrap_phase(np.diff(residual, axis=0))
+                valid = (mag_out[2:] > max(float(np.max(mag_out)) * 1e-4, 1e-12))
+                if np.any(valid):
+                    m.phase_continuity_error = float(np.mean(np.abs(residual_change[valid])))
             gd_ref = self.group_delay(ref)
             gd_out = self.group_delay(out)
             gd_mask = mask & np.isfinite(gd_ref) & np.isfinite(gd_out)
@@ -289,15 +293,19 @@ class StreamingPhaseProcessor:
             boundary = None
             if self.state.previous_phase is not None:
                 advance = 2.0 * np.pi * np.arange(len(phase)) * self.analyzer.hop / self.analyzer.n_fft
-                err = wrap_phase(phase - self.state.previous_phase - advance[:, None])
+                residual = wrap_phase(phase - self.state.previous_phase - advance[:, None])
                 active = np.abs(spec) > max(float(np.max(np.abs(spec))) * 1e-4, 1e-12)
-                if np.any(active):
+                if self.state.previous_phase_residual is not None and np.any(active):
+                    # Compare residual advance against the preceding frame pair.
+                    # This avoids labelling a steady off-bin sinusoid as a discontinuity.
+                    err = wrap_phase(residual - self.state.previous_phase_residual)
                     boundary = float(np.mean(np.abs(err[active])))
                     if boundary > self.discontinuity_threshold:
                         self.state.discontinuity_flags.append({
                             "frame": self.state.frames_seen, "error_rad": boundary,
                             "sample": base + pos,
                         })
+                self.state.previous_phase_residual = residual
             record = {"frame": self.state.frames_seen, "sample": base + pos,
                       "boundary_phase_error_rad": boundary}
             results.append(record)
